@@ -1,0 +1,110 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اسم فامیل</title>
+<style>
+*{box-sizing:border-box}
+body{background:radial-gradient(#deded2 1px,transparent 1.2px) 0 0/18px 18px,#faf9ef;color:#193e40;font:16px/1.8 Vazirmatn,Tahoma,sans-serif;margin:5vh auto;width:min(94%,560px);text-align:center}
+h1{font-size:52px;margin:0;letter-spacing:-2px}
+em{font-style:normal;color:#008775;background:linear-gradient(transparent 74%,#ffdc73 74% 90%,transparent 90%)}
+p,small,details{color:#59706e;margin:0 0 18px}
+section{background:white;border:1px solid #deded2;box-shadow:0 6px #ebe9da,0 16px 40px #23371c0a;border-radius:25px;padding:clamp(16px,5vw,32px)}
+input,button,select{font:inherit;color:inherit;border:1px solid #d5e1df;background:#fafbf9;border-radius:13px;padding:10px;width:100%;min-width:0}
+button,select{cursor:pointer}
+button{font-weight:bold;background:white}
+button:hover,.active{background:#e1f7ef;color:#007763;border-color:#14947f}
+:focus-visible{outline:3px solid #77cbbb}
+label{text-align:right;font-weight:bold;display:block}
+.row,#fields,#modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#modes{grid-template-columns:repeat(3,1fr);margin-top:6px;gap:6px}
+small{display:block;font-size:13px;font-weight:400;margin:0}
+.main,.main:hover{background:#007e6e;color:white;border:0;box-shadow:0 4px #00594e;margin-top:20px;font-size:18px}
+hr{border:0;border-top:1px dashed #cedbd6;margin:25px 0 16px}
+details{margin:22px;font-size:14px}
+summary{cursor:pointer;font-weight:bold}
+#number,#letter{font-size:32px;color:#007e6e}
+#letter{background:#ffe18b;padding:0 18px;border-radius:14px}
+#fields{margin:12px 0;gap:8px 14px}
+#fields input{padding:6px;font-weight:400}
+#finish{margin:0 0 12px}
+table{width:100%;table-layout:fixed;border-collapse:collapse}
+td{padding:6px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+tr:last-child{background:#fff3ce;font-weight:bold}
+.ok{color:#007e6e}.bad,#err{color:#b94425}
+</style>
+<h1>اسم <em>فامیل</em> ✎</h1><p>دو نفر، یک حرف، ده دسته‌بندی</p><div id="err"></div>
+<section id="menu">
+<div class="row"><label>نام شما<input id="nick" maxlength="22" placeholder="مثلاً سارا"></label><label>حرف بازی<select id="choice"><option value="">تصادفی</option></select></label></div>
+<label style="margin-top:18px">درجه سختی</label>
+<div id="modes"><button class="active" value="0">آسان<small>بدون زمان</small></button><button value="300">چالشی<small>۵ دقیقه</small></button><button value="60">حرفه‌ای<small>۶۰ ثانیه</small></button></div>
+<button class="main" id="find">شروع و جستجوی هم‌بازی</button>
+<hr><label>کد اتاق دوستت رو داری؟</label>
+<div class="row"><input id="code" inputmode="numeric" maxlength="6" placeholder="کد ۶ رقمی"><button id="join">ورود به اتاق</button></div>
+</section>
+<section hidden id="wait"><h2>در جستجوی هم‌بازی…</h2>با اولین نفر با تنظیمات یکسان بازی می‌کنی.<br>برای دعوت از دوستت کد اتاق رو بهش بده.<div id="number"></div><button id="leave">لغو جستجو</button></section>
+<section hidden id="play"><b id="letter"></b>　<b id="timer"></b><div id="progress"></div><div id="fields"></div><button hidden class="main" id="finish">پایان فوری بازی</button><button id="vote"></button><small id="status"></small></section>
+<section hidden id="result"><h2 id="winner"></h2><p id="reason"></p><table id="scores"></table><button class="main" onclick="location.reload()">بازی دوباره</button></section>
+<details><summary>راهنمای بازی و امتیازها</summary>هر پاسخ با حرف درست ۱۰ امتیاز دارد. معنی کلمه بررسی نمی‌شود. آ و ا یکسان هستند. با پر کردن هر ده خانه می‌توانی بازی را برای هر دو نفر تمام کنی. زودتر از آن، توقف به توافق هر دو نفر نیاز دارد. با پایان زمان هم بازی تمام می‌شود.</details>
+<script>
+const $=id=>document.getElementById(id),cats='اسم فامیل شهر کشور غذا حیوان رنگ شغل ماشین میوه'.split(' ')
+for(const c of 'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی') $('choice').add(new Option(c,c))
+const inputs=cats.map(c=>{
+ const label=document.createElement('label'),i=document.createElement('input')
+ label.append(c,i);$('fields').append(label);i.maxLength=60;i.autocomplete='off'
+ i.oninput=()=>{$('finish').hidden=!inputs.every(x=>x.value.trim())}
+ return i
+})
+for(const btn of $('modes').children)btn.onclick=()=>{document.querySelector('.active').className='';btn.className='active'}
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])
+let auth={},busy=false,pending='',poll,page='menu'
+function show(s){
+ if(page!==s){$(page).hidden=true;page=s;$(s).hidden=false}
+}
+function render(r){
+ auth={id:r.id,code:r.code}
+ if(!r.letter){show('wait');$('number').textContent=fa(r.code);return}
+ const other=r.players[1-r.me],me=r.players[r.me]
+ if(r.end){
+ show('result')
+ const [a,b]=r.players
+ $('winner').textContent=a.total===b.total?'بازی مساوی شد!':(a.total>b.total?a:b).name+' برنده شد!'
+ $('reason').textContent=r.end+' • حرف «'+r.letter+'»'
+ const row=values=>{
+ const tr=$('scores').insertRow()
+ return values.map(v=>{const td=tr.insertCell();td.textContent=v;return td})
+ }
+ row(['دسته',a.name,b.name])
+ cats.forEach((c,i)=>row([c,a.a[i]||'—',b.a[i]||'—']).slice(1).forEach((td,j)=>td.className=r.players[j].scores[i]?'ok':'bad'))
+ row(['امتیاز',fa(a.total),fa(b.total)])
+ return
+ }
+ show('play')
+ $('letter').textContent=r.letter
+ $('timer').textContent=r.time?fa(Math.floor(r.left/60)+':'+String(r.left%60).padStart(2,'0')):'بدون زمان'
+ $('progress').textContent=other.name+' • '+fa(other.count)+' از ۱۰'
+ $('vote').textContent=me.vote?'لغو درخواست توقف':other.vote?'تأیید توقف و پایان بازی':'درخواست توقف'
+ $('status').textContent=me.vote?'منتظر تأیید هم‌بازی…':other.vote?'هم‌بازی درخواست توقف داده است.':'توقف با توافق هر دو نفر انجام می‌شود.'
+}
+async function send(action=''){
+ if(busy){if(action&&page!=='menu'&&!pending)pending=action;return}
+ clearTimeout(poll)
+ const name=$('nick').value.trim()
+ if(page==='menu'&&!name){$('err').textContent='اول نامت رو بنویس.';$('nick').focus();return}
+ busy=true
+ try{
+ const body={...auth,action}
+ if(page==='menu')Object.assign(body,{name,time:+document.querySelector('.active').value,choice:$('choice').value,code:$('code').value.replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776)})
+ if(page==='play')body.a=inputs.map(i=>i.value)
+ const res=await fetch('/',{method:'POST',body:JSON.stringify(body),signal:AbortSignal.timeout(5000)})
+ if(!res.ok){$('err').textContent='اتاق پیدا نشد یا پر شده است.';show('menu')}
+ else{
+ $('err').textContent=''
+ if(action==='leave')location.reload()
+ else render(await res.json())
+ }
+ }catch{$('err').textContent='اتصال به سرور برقرار نشد.'}
+ busy=false
+ if(['play','wait'].includes(page)){
+ const next=pending;pending=''
+ poll=setTimeout(()=>send(next),next?0:350)
+ }
+}
+for(const id of ['find','join','leave','finish','vote'])$(id).onclick=()=>send(id)
+</script></html>

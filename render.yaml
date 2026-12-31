@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: name-family-game
+    runtime: node
+    plan: free
+    buildCommand: node --check server.js
+    startCommand: npm start
